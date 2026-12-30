@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Agile Team</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>AI Agile Team</h1>
+      <p class="sub">PM &rarr; Developer &rarr; Tester, talking to each other.</p>
+    </header>
+
+    <form id="run-form">
+      <label for="feature">Feature request</label>
+      <input
+        id="feature"
+        type="text"
+        placeholder="e.g. a function that checks if a string is a palindrome"
+        value="a function that checks if a string is a palindrome"
+        required
+      />
+      <details>
+        <summary>Backend settings</summary>
+        <label for="backend">Backend URL</label>
+        <input id="backend" type="text" value="http://localhost:8000" />
+        <label for="token">Bearer token</label>
+        <input id="token" type="text" placeholder="paste a JWT from /auth/login" />
+        <p class="hint">The backend now requires auth. Get a token from the React
+          extension's login, or <code>POST /auth/register</code>. The token is
+          remembered in this browser.</p>
+      </details>
+      <button id="run-btn" type="submit">Run the team</button>
+    </form>
+
+    <section id="transcript" aria-live="polite"></section>
+
+    <footer id="verdict"></footer>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
