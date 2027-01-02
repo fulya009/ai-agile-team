@@ -14,10 +14,15 @@ const ROLE_LABELS = {
 };
 
 const tokenInput = document.getElementById("token");
-// Remember the pasted token across sessions.
+const apiKeyInput = document.getElementById("apikey");
+// Remember the pasted token + key across sessions.
 tokenInput.value = localStorage.getItem("aiagile_token") || "";
+apiKeyInput.value = localStorage.getItem("aiagile_key") || "";
 tokenInput.addEventListener("change", () =>
   localStorage.setItem("aiagile_token", tokenInput.value.trim()),
+);
+apiKeyInput.addEventListener("change", () =>
+  localStorage.setItem("aiagile_key", apiKeyInput.value.trim()),
 );
 
 form.addEventListener("submit", async (event) => {
@@ -35,12 +40,16 @@ form.addEventListener("submit", async (event) => {
   setBusy(true);
 
   try {
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    };
+    const apiKey = apiKeyInput.value.trim();
+    if (apiKey) headers["X-Anthropic-Key"] = apiKey;
+
     const res = await fetch(`${backend}/runs`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers,
       body: JSON.stringify({ feature }),
     });
     if (res.status === 401) throw new Error("Unauthorized — check your bearer token.");

@@ -27,9 +27,11 @@
         <input id="backend" type="text" value="http://localhost:8000" />
         <label for="token">Bearer token</label>
         <input id="token" type="text" placeholder="paste a JWT from /auth/login" />
-        <p class="hint">The backend now requires auth. Get a token from the React
-          extension's login, or <code>POST /auth/register</code>. The token is
-          remembered in this browser.</p>
+        <label for="apikey">Anthropic API key (optional)</label>
+        <input id="apikey" type="password" placeholder="sk-ant-… (blank = free demo)" />
+        <p class="hint">The backend requires auth. Get a token from the React
+          extension's login, or <code>POST /auth/register</code>. Leave the API
+          key blank to run the free demo. Both are remembered in this browser.</p>
       </details>
       <button id="run-btn" type="submit">Run the team</button>
     </form>

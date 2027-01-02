@@ -26,7 +26,7 @@ import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 
 from .auth import create_token, get_current_user, hash_password, verify_password
 from .db import get_session, init_db, session_scope
-from .llm import build_client
+from .llm import client_for
 from .models import RunRecord, User
 from .orchestrator import Orchestrator
 from .schemas import (
@@ -124,8 +124,15 @@ def _persist_run(user_id: int, result: RunResult) -> None:
 
 
 @app.post("/runs")
-async def start_run(req: RunRequest, user: User = Depends(get_current_user)):
-    orchestrator = Orchestrator(build_client())
+async def start_run(
+    req: RunRequest,
+    user: User = Depends(get_current_user),
+    anthropic_key: str | None = Header(default=None, alias="X-Anthropic-Key"),
+    llm_model: str | None = Header(default=None, alias="X-LLM-Model"),
+):
+    # Bring-your-own-key: the user's key (if any) is used only to build the
+    # client for this run and is never persisted.
+    orchestrator = Orchestrator(client_for(anthropic_key, llm_model))
     run = Run(user_id=user.id)
     run_id = uuid.uuid4().hex[:8]
     RUNS[run_id] = run

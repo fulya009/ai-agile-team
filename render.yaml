@@ -1,0 +1,29 @@
+# Render Blueprint — deploys the backend as a web service + a Postgres database.
+# In Render: New + -> Blueprint -> connect this repo -> Apply.
+#
+# If the free Postgres plan isn't available to you, delete the `databases:`
+# block and the DATABASE_URL env var below; the app falls back to SQLite
+# (which resets on each deploy — fine for a demo, not for real data).
+
+services:
+  - type: web
+    name: ai-agile-team-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true          # Render generates a strong secret
+      - key: LLM_PROVIDER
+        value: mock                  # server default; users bring their own key
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-agile-db
+          property: connectionString
+
+databases:
+  - name: ai-agile-db
+    plan: free

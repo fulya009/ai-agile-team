@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { openStream, startRun } from "./api";
-import { loadAuth, saveAuth } from "./storage";
+import { loadAuth, loadSettings, saveAuth, saveSettings, type Settings as SettingsData } from "./storage";
 import type { AgentMessage, Auth as AuthData, RunResult } from "./types";
 import { MessageCard } from "./components/MessageCard";
 import { Auth } from "./components/Auth";
 import { History } from "./components/History";
+import { Settings } from "./components/Settings";
 
-const DEFAULT_BACKEND = "http://localhost:8000";
+type Tab = "run" | "history" | "settings";
 
 export function SidePanel() {
   const [auth, setAuth] = useState<AuthData | null>(null);
+  const [settings, setSettings] = useState<SettingsData | null>(null);
   const [ready, setReady] = useState(false);
-  const [backend, setBackend] = useState(DEFAULT_BACKEND);
-  const [tab, setTab] = useState<"run" | "history">("run");
+  const [tab, setTab] = useState<Tab>("run");
 
   const [feature, setFeature] = useState("a function that checks if a string is a palindrome");
   const [messages, setMessages] = useState<AgentMessage[]>([]);
@@ -21,10 +22,10 @@ export function SidePanel() {
   const sourceRef = useRef<EventSource | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  // Restore any saved session on first mount.
   useEffect(() => {
-    loadAuth().then((a) => {
+    Promise.all([loadAuth(), loadSettings()]).then(([a, s]) => {
       setAuth(a);
+      setSettings(s);
       setReady(true);
     });
   }, []);
@@ -47,18 +48,23 @@ export function SidePanel() {
     setResult(null);
   }
 
+  function updateSettings(s: SettingsData) {
+    setSettings(s);
+    saveSettings(s);
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const trimmed = feature.trim();
-    if (!trimmed || busy || !auth) return;
+    if (!trimmed || busy || !auth || !settings) return;
 
     setMessages([]);
     setResult(null);
     setBusy(true);
-    const base = backend.trim().replace(/\/$/, "");
+    const base = settings.backendUrl.replace(/\/$/, "");
 
     try {
-      const runId = await startRun(base, trimmed, auth.token);
+      const runId = await startRun(base, trimmed, auth.token, settings.anthropicKey, settings.model);
       sourceRef.current = openStream(base, runId, {
         onMessage: (msg) => setMessages((prev) => [...prev, msg]),
         onResult: (res) => setResult(res),
@@ -69,17 +75,25 @@ export function SidePanel() {
       const message = (err as Error).message;
       if (message.includes("log in again")) logout();
       setMessages([
-        {
-          id: "err", ts: Date.now(), sender: "orchestrator", type: "error",
-          iteration: 0, summary: message, payload: {},
-        },
+        { id: "err", ts: Date.now(), sender: "orchestrator", type: "error",
+          iteration: 0, summary: message, payload: {} },
       ]);
       setBusy(false);
     }
   }
 
-  if (!ready) return <div className="muted pad">Loading…</div>;
-  if (!auth) return <Auth backend={backend} onBackendChange={setBackend} onAuth={onAuth} />;
+  if (!ready || !settings) return <div className="muted pad">Loading…</div>;
+  if (!auth) {
+    return (
+      <Auth
+        backend={settings.backendUrl}
+        onBackendChange={(backendUrl) => updateSettings({ ...settings, backendUrl })}
+        onAuth={onAuth}
+      />
+    );
+  }
+
+  const mode = settings.anthropicKey ? "real model" : "free demo";
 
   return (
     <div className="app">
@@ -88,16 +102,17 @@ export function SidePanel() {
           <h1>AI Agile Team</h1>
           <button className="link small" onClick={logout}>Log out</button>
         </div>
-        <p className="sub">{auth.email}</p>
+        <p className="sub">{auth.email} · {mode}</p>
         <div className="tabs">
           <button className={tab === "run" ? "tab active" : "tab"} onClick={() => setTab("run")}>Run</button>
           <button className={tab === "history" ? "tab active" : "tab"} onClick={() => setTab("history")}>History</button>
+          <button className={tab === "settings" ? "tab active" : "tab"} onClick={() => setTab("settings")}>Settings</button>
         </div>
       </header>
 
-      {tab === "history" ? (
-        <History backend={backend} token={auth.token} />
-      ) : (
+      {tab === "history" && <History backend={settings.backendUrl} token={auth.token} />}
+      {tab === "settings" && <Settings settings={settings} onSave={updateSettings} />}
+      {tab === "run" && (
         <>
           <form onSubmit={handleSubmit}>
             <label htmlFor="feature">Feature request</label>

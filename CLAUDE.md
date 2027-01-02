@@ -62,6 +62,15 @@ no-build version). The backend must be running on `http://localhost:8000`.
 - `DATABASE_URL` — defaults to SQLite file; set `postgresql+psycopg2://...` for Postgres.
 - `JWT_SECRET` — signing secret for auth tokens (set a strong one in production).
 
+## Deployment & BYOK
+
+`render.yaml` deploys the backend to Render (web service + Postgres). The public
+server runs `LLM_PROVIDER=mock`; users bring their own Anthropic key, sent
+per-run via the `X-Anthropic-Key` header and used only to build that run's
+client (`llm.client_for`) — never stored or logged. No key → mock demo.
+`DEPLOY.md` has the full guide; `store/` has the privacy policy + listing text.
+The extension's default backend URL lives in `extension-react/src/config.ts`.
+
 ## Auth & API
 
 Starting/listing runs requires a JWT. `POST /auth/register` or `/auth/login`

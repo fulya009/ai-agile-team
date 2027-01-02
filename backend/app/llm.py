@@ -171,3 +171,14 @@ def build_client() -> LLMClient:
     if provider == "anthropic":
         return AnthropicClient()
     return MockClient()
+
+
+def client_for(api_key: str | None, model: str | None = None) -> LLMClient:
+    """Bring-your-own-key: if the caller supplied an Anthropic key, use it for
+    this run; otherwise fall back to the server default (mock in production).
+
+    The key is used transiently to construct a client and is never stored.
+    """
+    if api_key:
+        return AnthropicClient(model=model, api_key=api_key)
+    return build_client()

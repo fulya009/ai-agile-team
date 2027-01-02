@@ -25,18 +25,30 @@ export async function authRequest(
   return (await res.json()) as TokenResponse;
 }
 
-/** Start a run (requires auth) and return its id. */
+/** Start a run (requires auth) and return its id.
+ *
+ * If `anthropicKey` is provided, it's sent as a header so the backend runs the
+ * real model with the user's own key (bring-your-own-key). Without it, the
+ * backend runs its free mock demo.
+ */
 export async function startRun(
   backend: string,
   feature: string,
   token: string,
+  anthropicKey?: string,
+  model?: string,
 ): Promise<string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+  if (anthropicKey) {
+    headers["X-Anthropic-Key"] = anthropicKey;
+    if (model) headers["X-LLM-Model"] = model;
+  }
   const res = await fetch(`${backend}/runs`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers,
     body: JSON.stringify({ feature }),
   });
   if (res.status === 401) throw new Error("Session expired — please log in again.");
