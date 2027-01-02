@@ -22,7 +22,9 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./aiagile.db")
 # Some hosts (Render, Heroku) hand out the deprecated "postgres://" scheme,
 # which SQLAlchemy 2.0 rejects. Normalize it.
 if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len("postgresql://"):]
 
 _connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=_connect_args, future=True)
