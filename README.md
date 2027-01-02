@@ -1,4 +1,5 @@
 # AI Agile Team
+[![CI](https://github.com/fulya009/ai-agile-team/actions/workflows/ci.yml/badge.svg)](https://github.com/fulya009/ai-agile-team/actions/workflows/ci.yml)
 
 A role-based **multi-agent system**: a Product Manager, a Developer and a Tester
 agent that talk to each other to build and verify a small feature — and a
